@@ -117,17 +117,21 @@ pub struct ViewModelsInner {
 }
 
 pub trait EguiViewModelExt: Sized {
+    #[track_caller]
     fn fetch_model<V: ViewModel + Default>(self) -> ViewModelHandle<V> {
         self.fetch_model_or_insert(V::default)
     }
 
+    #[track_caller]
     fn fetch_model_or_insert<V: ViewModel, F: FnOnce() -> V>(self, f: F) -> ViewModelHandle<V>;
 }
 
 impl EguiViewModelExt for &mut egui::Ui {
     fn fetch_model_or_insert<V: ViewModel, F: FnOnce() -> V>(self, f: F) -> ViewModelHandle<V> {
-        let id = self.scope(|ui| ui.id()).inner;
+        let callsite = std::panic::Location::caller();
+        let id = self.scope(|ui| ui.id().with(callsite)).inner;
         let mut inserted = false;
+
         let vm = self.memory_mut(|mem| {
             let vm = mem
                 .data

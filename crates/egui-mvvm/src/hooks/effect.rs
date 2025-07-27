@@ -4,6 +4,7 @@ use crate::view_model::EguiViewModelExt;
 use std::pin::Pin;
 
 pub trait UseEffect<I> {
+    #[track_caller]
     fn use_effect(
         self,
         id: I,

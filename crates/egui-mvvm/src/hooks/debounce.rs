@@ -3,6 +3,7 @@ use crate::hooks::state::UseState;
 use egui::Ui;
 use std::time::Duration;
 
+#[track_caller]
 pub fn use_debounce<T>(val: T, delay: Duration, ui: &mut Ui) -> T
 where
     T: PartialEq + Clone + Send + Sync + 'static,
@@ -22,6 +23,7 @@ where
 }
 
 pub trait UseDebounce {
+    #[track_caller]
     fn use_debounce<T>(&mut self, val: T, delay: Duration) -> T
     where
         T: PartialEq + Clone + Send + Sync + 'static;
