@@ -5,8 +5,9 @@ use crate::theme::{AppTheme, ThemeEditor};
 use eframe::emath::Align;
 use eframe::{CreationContext, NativeOptions};
 use egui::{Context, Frame, Layout, Spacing};
+use egui_mvvm::hooks::context::UseContext;
 use egui_mvvm::hooks::effect::UseEffect;
-use egui_mvvm::view_model::{request_repaint_on_change, EguiViewModelExt, EguiViewModelsExt};
+use egui_mvvm::view_model::{EguiViewModelExt, EguiViewModelsExt, request_repaint_on_change};
 use jiff::Timestamp;
 use std::time::Duration;
 
@@ -71,6 +72,9 @@ fn root_app(ctx: &Context) {
             let chat_service = ui.fetch_model_or_insert(create_demo_chat_service);
             let channel_id = ChannelId(1);
 
+            ui.provide_context(|| theme.clone());
+            ui.provide_context(|| chat_service.clone());
+
             ui.use_effect((), |_| {
                 let chat_service = chat_service.clone();
                 Box::pin(async move {
@@ -94,15 +98,12 @@ fn root_app(ctx: &Context) {
                 |ui| {
                     ChatChannels {
                         chat_service: chat_service.get(),
-                        theme: theme.get(),
                     }
                     .show(ui);
 
                     ChatWindow {
                         channel_id,
-                        chat_service: chat_service.get(),
                         chat_window: ui.fetch_model().get_mut(),
-                        theme: theme.get(),
                     }
                     .show(ui);
                 },

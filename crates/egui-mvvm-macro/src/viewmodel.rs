@@ -10,6 +10,7 @@ use syn::{
 
 pub struct ViewModelAttr {
     default: bool,
+    context: bool,
 }
 
 pub fn is_viewmodel_attr(attr: &Attribute) -> Option<ViewModelAttr> {
@@ -20,13 +21,33 @@ pub fn is_viewmodel_meta(meta: &Meta) -> Option<ViewModelAttr> {
     let is_viewmodel_path = |path: &Path| path.get_ident().is_some_and(|i| i == "viewmodel");
 
     match meta {
-        Meta::Path(p) if is_viewmodel_path(p) => Some(ViewModelAttr { default: false }),
+        Meta::Path(p) if is_viewmodel_path(p) => Some(ViewModelAttr {
+            default: false,
+            context: false,
+        }),
         Meta::List(l) if is_viewmodel_path(&l.path) => {
-            if l.parse_args::<syn::Ident>().unwrap() == "default" {
-                Some(ViewModelAttr { default: true })
-            } else {
-                panic!("unexpected values for #[viewmodel], only support #[viewmodel(default)] for now");
+            let mut view_model_attr = ViewModelAttr {
+                default: false,
+                context: false,
+            };
+
+            for ident in l
+                .parse_args_with(Punctuated::<syn::Ident, Token![,]>::parse_terminated)
+                .unwrap()
+            {
+                match ident {
+                    _ if ident == "default" => {
+                        view_model_attr.default = true;
+                    }
+                    _ if ident == "context" => {
+                        view_model_attr.context = true;
+                    }
+                    _ => {
+                        panic!("#[viewmodel] only supports default and context as arguments.")
+                    }
+                }
             }
+            Some(view_model_attr)
         }
         _ => None,
     }
@@ -152,6 +173,11 @@ impl ToTokens for ViewModelMacroInput {
             .iter()
             .find_map(|attr| Some(is_viewmodel_attr(attr)?.default))
             .unwrap_or_default();
+        let context = self
+            .attrs
+            .iter()
+            .find_map(|attr| Some(is_viewmodel_attr(attr)?.context))
+            .unwrap_or_default();
 
         match &mut item.fields {
             Fields::Named(fields) => fields.named.push(
@@ -248,6 +274,16 @@ impl ToTokens for ViewModelMacroInput {
             }
         };
 
+        let context_impl = {
+            if !context {
+                quote! {}
+            } else {
+                quote! {
+                    impl egui_mvvm::hooks::context::Context for #ident {}
+                }
+            }
+        };
+
         let final_item = ItemStruct {
             attrs: item
                 .attrs
@@ -294,6 +330,7 @@ impl ToTokens for ViewModelMacroInput {
            }
 
            #default_impl
+           #context_impl
 
            impl egui_mvvm::view_model::ViewModel for #ident {
                 type Model = #model;

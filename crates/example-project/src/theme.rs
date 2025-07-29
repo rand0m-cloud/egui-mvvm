@@ -9,7 +9,7 @@ view_model! {
         pub theme: &mut AppTheme,
     }
 
-    #[viewmodel(default)]
+    #[viewmodel(default, context)]
     pub struct AppTheme {
         pub brand_primary: ValState<Color32> = Color32::from_rgb(0x61, 0x19, 0xBF),
         pub brand_secondary: ValState<Color32> = Color32::from_rgb(0x7B, 0xC2, 0x1F),
@@ -20,7 +20,7 @@ view_model! {
     }
 }
 
-impl ThemeEditor<'_> {
+impl ThemeEditor {
     pub fn show(&mut self, ui: &mut Ui) -> Response {
         ui.vertical(|ui| {
             ui.horizontal(|ui| {

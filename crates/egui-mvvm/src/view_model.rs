@@ -1,5 +1,5 @@
-use crate::task_pool::{TaskHandle, TaskPool};
 use crate::ChangeDetector;
+use crate::task_pool::{TaskHandle, TaskPool};
 use egui::{Area, Id};
 use std::any::Any;
 use std::ops::{Deref, DerefMut};
@@ -176,16 +176,16 @@ impl EguiViewModelsExt for &mut egui::Memory {
 #[derive(Default)]
 pub struct ViewModelHandle<V>(Arc<RwLock<V>>);
 
-pub struct ViewModelRef<'a, V>(RwLockReadGuard<'a, V>, ViewModelHandle<V>);
-pub struct ViewModelMutRef<'a, V>(RwLockWriteGuard<'a, V>, ViewModelHandle<V>);
+pub struct ViewModelRef<V: 'static>(RwLockReadGuard<'static, V>, ViewModelHandle<V>);
+pub struct ViewModelMutRef<V: 'static>(RwLockWriteGuard<'static, V>, ViewModelHandle<V>);
 
-impl<V> ViewModelRef<'_, V> {
+impl<V> ViewModelRef<V> {
     pub fn handle(&self) -> &ViewModelHandle<V> {
         &self.1
     }
 }
 
-impl<V> ViewModelMutRef<'_, V> {
+impl<V> ViewModelMutRef<V> {
     pub fn handle(&self) -> &ViewModelHandle<V> {
         &self.1
     }
@@ -193,11 +193,29 @@ impl<V> ViewModelMutRef<'_, V> {
 
 impl<V> ViewModelHandle<V> {
     pub fn get(&self) -> ViewModelRef<V> {
-        ViewModelRef(self.0.read().unwrap(), self.clone())
+        // SAFETY: we are locking an Arc<RwLock<T>> and holding a strong pointer so the lock doesn't
+        // dealloc throughout the lock's lifetime.
+        unsafe {
+            ViewModelRef(
+                std::mem::transmute::<RwLockReadGuard<'_, V>, RwLockReadGuard<'static, V>>(
+                    self.0.read().unwrap(),
+                ),
+                self.clone(),
+            )
+        }
     }
 
     pub fn get_mut(&self) -> ViewModelMutRef<V> {
-        ViewModelMutRef(self.0.write().unwrap(), self.clone())
+        // SAFETY: we are locking an Arc<RwLock<T>> and holding a strong pointer so the lock doesn't
+        // dealloc throughout the lock's lifetime.
+        unsafe {
+            ViewModelMutRef(
+                std::mem::transmute::<RwLockWriteGuard<'_, V>, RwLockWriteGuard<'static, V>>(
+                    self.0.write().unwrap(),
+                ),
+                self.clone(),
+            )
+        }
     }
 }
 
@@ -207,7 +225,7 @@ impl<V> Clone for ViewModelHandle<V> {
     }
 }
 
-impl<V> Deref for ViewModelRef<'_, V> {
+impl<V> Deref for ViewModelRef<V> {
     type Target = V;
 
     fn deref(&self) -> &Self::Target {
@@ -215,14 +233,14 @@ impl<V> Deref for ViewModelRef<'_, V> {
     }
 }
 
-impl<V> Deref for ViewModelMutRef<'_, V> {
+impl<V> Deref for ViewModelMutRef<V> {
     type Target = V;
 
     fn deref(&self) -> &Self::Target {
         &self.0
     }
 }
-impl<V> DerefMut for ViewModelMutRef<'_, V> {
+impl<V> DerefMut for ViewModelMutRef<V> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }

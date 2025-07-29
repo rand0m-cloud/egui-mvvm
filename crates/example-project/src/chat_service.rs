@@ -23,7 +23,7 @@ pub struct Channel {
 }
 
 view_model! {
-    #[viewmodel(default)]
+    #[viewmodel(default, context)]
     pub struct ChatService {
         last_channel_id: ValState<ChannelId> = ChannelId(0),
         last_msg_id: ValState<usize> = 0,
@@ -38,7 +38,9 @@ impl ChatService {
     }
 
     pub fn channel_message_ids(&self, id: ChannelId, mut walk: impl FnMut(&Vec<ChatMessageId>)) {
-        self.channels.value().get(&id).map(|c| walk(&c.messages));
+        if let Some(c) = self.channels.value().get(&id) {
+            walk(&c.messages)
+        }
     }
     pub fn channel_messages(
         &self,
@@ -58,7 +60,7 @@ impl ChatService {
 
     pub fn send_message(&self, channel_id: ChannelId, message: ChatMessage) {
         let id = self.last_msg_id.latest_value() + 1;
-        self.last_msg_id.send_modify(|id| *id = *id + 1);
+        self.last_msg_id.send_modify(|id| *id += 1);
 
         let chat_message_id = ChatMessageId(channel_id, id);
 
@@ -77,7 +79,7 @@ impl ChatService {
 
     pub fn create_channel(&self, name: &str) -> ChannelId {
         let id = self.last_channel_id.latest_value().0 + 1;
-        self.last_channel_id.send_modify(|id| id.0 = id.0 + 1);
+        self.last_channel_id.send_modify(|id| id.0 += 1);
 
         let channel_id = ChannelId(id);
 

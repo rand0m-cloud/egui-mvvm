@@ -39,9 +39,6 @@ impl ToTokens for ViewMacroInput {
             "todo: support view structs with lifetimes"
         );
 
-        // Add a 'viewmodel lifetime to the struct.
-        item.generics.params.push(parse_quote! { 'viewmodel });
-
         for field in &mut item.fields {
             // We want to modify fields with #[viewmodel].
             if !field.attrs.iter().any(is_viewmodel_field_attr) {
@@ -59,9 +56,11 @@ impl ToTokens for ViewMacroInput {
                         "todo: support view structs with lifetimes"
                     );
                     if tyref.mutability.is_some() {
-                        field.ty = parse_quote! { egui_mvvm::view_model::ViewModelMutRef<'viewmodel, #view_model> };
+                        field.ty =
+                            parse_quote! { egui_mvvm::view_model::ViewModelMutRef<#view_model> };
                     } else {
-                        field.ty = parse_quote! { egui_mvvm::view_model::ViewModelRef<'viewmodel, #view_model> };
+                        field.ty =
+                            parse_quote! { egui_mvvm::view_model::ViewModelRef<#view_model> };
                     };
                 }
                 _ => {

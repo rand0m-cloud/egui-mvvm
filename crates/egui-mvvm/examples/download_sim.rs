@@ -4,7 +4,7 @@ use egui_mvvm::ref_state::RefState;
 use egui_mvvm::val_state::ValState;
 use egui_mvvm::view_model;
 use egui_mvvm::view_model::{
-    request_repaint_on_change, EguiViewModelExt, EguiViewModelsExt, ViewModel,
+    EguiViewModelExt, EguiViewModelsExt, ViewModel, request_repaint_on_change,
 };
 use std::time::{Duration, Instant};
 
