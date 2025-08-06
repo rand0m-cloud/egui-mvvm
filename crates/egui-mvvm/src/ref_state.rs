@@ -77,7 +77,7 @@ impl<S: 'static + Send + Sync> RefState<S> {
         RefStateRef(self.latched.read().unwrap())
     }
 
-    pub fn value_mut(&mut self) -> RefStateMutRef<'_, S> {
+    pub fn value_mut(&self) -> RefStateMutRef<'_, S> {
         RefStateMutRef {
             value: self.latched.clone(),
             state: self.latched.write().unwrap(),
@@ -86,7 +86,7 @@ impl<S: 'static + Send + Sync> RefState<S> {
         }
     }
 
-    pub fn value_mut_untracked(&mut self) -> RefStateMutRef<'_, S> {
+    pub fn value_mut_untracked(&self) -> RefStateMutRef<'_, S> {
         RefStateMutRef {
             value: self.latched.clone(),
             state: self.latched.write().unwrap(),
@@ -95,15 +95,15 @@ impl<S: 'static + Send + Sync> RefState<S> {
         }
     }
 
-    pub fn send_value(&self, value: S) {
-        let _ = self.tx.send(Arc::new(RwLock::new(value)));
+    pub fn send_value(&self, mut value: S) {
+        self.send_modify(|s| std::mem::swap(s, &mut value));
     }
 
     pub fn send_modify(&self, f: impl FnOnce(&mut S)) {
         self.tx.send_modify(|t| f(&mut t.write().unwrap()));
     }
 
-    pub fn mark_changed(&mut self) {
+    pub fn mark_changed(&self) {
         self.tx.send_replace(self.latched.clone());
     }
 
@@ -121,7 +121,7 @@ impl<S: 'static + Send + Sync> RefState<S> {
     }
 
     pub fn with_mut_for_ui(
-        &mut self,
+        &self,
         ui: &mut Ui,
         f: impl FnOnce(&mut Ui, &mut S) -> Response,
     ) -> Response {

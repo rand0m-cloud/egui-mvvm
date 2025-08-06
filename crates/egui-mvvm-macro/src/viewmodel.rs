@@ -1,11 +1,11 @@
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{format_ident, quote, ToTokens};
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::{Pair, Punctuated};
 use syn::token::{Brace, Comma, Semi};
 use syn::{
-    braced, Attribute, Expr, Field, FieldMutability, Fields, FieldsNamed, Generics, ItemStruct,
-    Meta, Path, Token, Type, Visibility,
+    braced, parse_quote_spanned, Attribute, Expr, Field, FieldMutability, Fields, FieldsNamed,
+    Generics, ItemStruct, Meta, Path, Token, Type, Visibility,
 };
 
 pub struct ViewModelAttr {
@@ -293,6 +293,7 @@ impl ToTokens for ViewModelMacroInput {
                 .collect(),
             ..item.clone()
         };
+        let final_item: ItemStruct = parse_quote_spanned! { Span::mixed_site() => #final_item};
         tokens.extend(quote! {
            #final_item
 
@@ -357,7 +358,10 @@ impl ViewModelFields {
                 .into_pairs()
                 .map(|x| {
                     let (vm_field, comma) = x.into_tuple();
-                    Pair::new(vm_field.into_field(), comma)
+                    let field = vm_field.into_field();
+                    let span = Span::mixed_site();
+                    let field = parse_quote_spanned! { span=> #field};
+                    Pair::new(field, comma)
                 })
                 .collect(),
         })

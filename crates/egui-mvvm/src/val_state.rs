@@ -86,7 +86,7 @@ impl<S: 'static + Send + Sync + Clone> ValState<S> {
         self.tx.send_modify(f);
     }
 
-    pub fn mark_changed(&mut self) {
+    pub fn mark_changed(&self) {
         self.tx.send_replace(self.latched.clone());
     }
 

@@ -36,17 +36,17 @@ impl ChatChannels {
                             ui.separator();
                         });
 
-                        self.chat_service.channels(|channel_id| {
-                            let name = self
-                                .chat_service
-                                .channel_name(channel_id)
-                                .unwrap_or_default();
-                            dbg!(&name);
-                            ui.colored_label(
-                                *theme.primary_text_on_neutral.value(),
-                                format!("# {}", name),
-                            );
-                        });
+                        // self.chat_service.channels(|channel_id| {
+                        //     let name = self
+                        //         .chat_service
+                        //         .channel_name(channel_id)
+                        //         .unwrap_or_default();
+                        //     dbg!(&name);
+                        //     ui.colored_label(
+                        //         *theme.primary_text_on_neutral.value(),
+                        //         format!("# {}", name),
+                        //     );
+                        // });
 
                         ui.add_space(ui.available_height());
                     });
